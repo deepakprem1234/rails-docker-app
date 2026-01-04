@@ -1,0 +1,56 @@
+services:
+  mysql_container:
+    image: mysql:8.0
+    volumes:
+      - /Users/dharamrajsingh/mysql_volume:/var/lib/mysql
+    environment:
+      MYSQL_DATABASE: application_first_db
+      MYSQL_ROOT_USER: root
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    command: ./bin/rails server -b 0.0.0.0
+    volumes:
+      - ./app:/rails/app
+      - ./config:/rails/config
+      - ./db:/rails/db
+      - ./lib:/rails/lib
+      - ./log:/rails/log
+      - ./public:/rails/public
+      - ./test:/rails/test
+      - ./tmp:/rails/tmp
+      - ./storage:/rails/storage
+    ports:
+      - "3000:3000"
+    depends_on:
+      mysql_container:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      RAILS_ENV: development
+      BUNDLE_WITHOUT: ""
+      BUNDLE_DEPLOYMENT: ""
+
+volumes:
+  bundle_cache:
+
